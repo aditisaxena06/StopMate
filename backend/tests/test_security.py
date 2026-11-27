@@ -2,8 +2,21 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
+from app.database import normalize_database_url
 from app.models import User
 from tests.conftest import register_and_get_headers
+
+
+def test_normalize_postgres_urls():
+    assert (
+        normalize_database_url("postgres://u:p@db.example:5432/stopmate")
+        == "postgresql+psycopg://u:p@db.example:5432/stopmate"
+    )
+    assert (
+        normalize_database_url("postgresql://u:p@db.example:5432/stopmate")
+        == "postgresql+psycopg://u:p@db.example:5432/stopmate"
+    )
+    assert normalize_database_url("sqlite:///./stopmate.db") == "sqlite:///./stopmate.db"
 
 
 def test_password_never_stored_in_plaintext(client, db_session):

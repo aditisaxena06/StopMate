@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: stopmate-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: STOPMATE_ENV
+        value: production
+      - key: STOPMATE_SECRET_KEY
+        generateValue: true
+      - key: STOPMATE_DATABASE_URL
+        fromDatabase:
+          name: stopmate-db
+          property: connectionString
+      - key: STOPMATE_ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "10080"
+      - key: STOPMATE_RATE_LIMIT_PER_MINUTE
+        value: "60"
+
+databases:
+  - name: stopmate-db
+    plan: free

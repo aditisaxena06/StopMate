@@ -118,6 +118,44 @@ StopMate uses zero paid APIs or keys:
 
 ---
 
+## Deployment (Docker, Free-Tier Cloud, & Signed Android APK)
+
+### 1. Backend Container / Render / Koyeb
+
+The repository includes [backend/Dockerfile](backend/Dockerfile) and [render.yaml](render.yaml) (Blueprint for Render free web service + PostgreSQL), with `psycopg[binary]` and automatic `postgres://` → `postgresql+psycopg://` URL normalization.
+
+**Important ₹0 free-tier caveats:**
+- **Render Free Web Service** spins down after 15 minutes of inactivity (first request after idle takes ~30–50 seconds).
+- **Render Free PostgreSQL** expires after 30 days on the free plan; for longer-lived free PostgreSQL, pair the web service with an external free-tier Postgres URL (`STOPMATE_DATABASE_URL`) and keep backups.
+- For multi-worker production scaling, replace the in-memory limiter in `backend/app/rate_limit.py` with Redis.
+
+Deploy via Docker anywhere:
+
+```bash
+cd ~/Developer/StopMate/backend
+docker build -t stopmate-api .
+docker run -p 8000:8000 \
+  -e STOPMATE_ENV=production \
+  -e STOPMATE_SECRET_KEY="$(openssl rand -hex 32)" \
+  -e STOPMATE_DATABASE_URL="postgresql+psycopg://user:pass@host:5432/stopmate" \
+  stopmate-api
+```
+
+### 2. Signed Android Release APK
+
+`mobile/android/app/build.gradle.kts` reads signing credentials from `mobile/android/key.properties` (gitignored; see `mobile/android/key.properties.example`).
+
+Build a signed release APK pointing to your deployed HTTPS backend:
+
+```bash
+cd ~/Developer/StopMate/mobile
+flutter build apk --release --dart-define=STOPMATE_API_URL=https://your-stopmate-api.onrender.com
+```
+
+The output APK is written to `mobile/build/app/outputs/flutter-apk/app-release.apk`.
+
+---
+
 ## Security & Production Readiness Checklist
 
 - Passwords hashed with **Argon2id** (`argon2-cffi`); never stored or logged in plaintext.
